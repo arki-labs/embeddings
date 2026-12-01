@@ -1,9 +1,10 @@
 /** A Voyage AI reranker over plain `fetch` (`POST /v1/rerank`). No SDK and no peer. */
-import { isFailure } from '@arki/failure';
 import { z } from 'zod';
+import { isFailure } from '@arki/failure';
 import { Cancelled, ConfigurationFailure, InputTooLong, InvalidOutput, ModelUnavailable, RateLimited, UnsupportedInput, } from '../failures.js';
+import { requestSignal, retryAfterMs } from '../http.js';
 import { functionSchema, parseOptions, withOptionsJson } from '../schemas.js';
-import { retryAfterMs, requestSignal } from '../http.js';
+import { traceRerank } from '../telemetry.js';
 import { CHARS_PER_TOKEN } from '../tokens.js';
 /** `VoyageRerankerOptions`, checked by `createVoyageReranker`; a type test locks it to the type. */
 export const voyageRerankerOptionsSchema = withOptionsJson(z
@@ -125,7 +126,7 @@ export function createVoyageReranker(input) {
         local: false,
         maxDocuments: MAX_DOCUMENTS,
         maxInputTokens,
-        rerank,
+        rerank: traceRerank('voyage', id, rerank),
     };
 }
 //# sourceMappingURL=rerank.js.map

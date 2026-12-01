@@ -6,17 +6,20 @@
  * goes through the same endpoint once TEI serves it.
  */
 import { z } from 'zod';
-import { getLogger } from '@arki/log';
 import { isFailure } from '@arki/failure';
+import { getLogger } from '@arki/log';
 import { assert } from '@arki/schema';
 import { Cancelled, ConfigurationFailure, InputTooLong, InvalidOutput, ModelUnavailable, RateLimited, SpaceMismatch, UnsupportedInput, } from '../failures.js';
-import { retryAfterMs, requestSignal } from '../http.js';
+import { requestSignal, retryAfterMs } from '../http.js';
 import { NO_INSTRUCTION } from '../instructions.js';
-import { objectSchema, functionSchema, parseOptions, withOptionsJson } from '../schemas.js';
+import { functionSchema, objectSchema, parseOptions, withOptionsJson } from '../schemas.js';
 import { isSameSpace, spaceId } from '../space.js';
+import { observeEmbeddings } from '../telemetry.js';
 import { CHARS_PER_TOKEN } from '../tokens.js';
 /** `SparseEmbedOptions`, checked by the embedder's `embed`; a type test locks it to the type. */
-export const sparseEmbedOptionsSchema = withOptionsJson(z.object({ onTooLong: z.enum(['fail', 'truncate']).optional(), signal: objectSchema().optional() }).readonly());
+export const sparseEmbedOptionsSchema = withOptionsJson(z
+    .object({ onTooLong: z.enum(['fail', 'truncate']).optional(), signal: objectSchema().optional() })
+    .readonly());
 /** `SparseModelOptions`, checked by `createSparseModel`; a type test locks it to the type. */
 export const sparseModelOptionsSchema = withOptionsJson(z
     .object({
@@ -209,6 +212,12 @@ export function createSparseModel(input) {
         const tokens = counted.success ? { basis: 'reported', count: counted.data } : { basis: 'unknown' };
         return { vectors, space, usage: { tokens, requests: 1, cacheHits: 0 } };
     };
-    return { id, space, maxBatch, maxInputTokens, embed };
+    return {
+        id,
+        space,
+        maxBatch,
+        maxInputTokens,
+        embed: (texts, callOptions) => observeEmbeddings('sparse_embed', { 'embeddings.provider': 'tei', 'embeddings.model': id, 'embeddings.inputs': texts.length }, () => embed(texts, callOptions)),
+    };
 }
 //# sourceMappingURL=index.js.map

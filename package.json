@@ -1,6 +1,6 @@
 {
   "name": "@arki/embeddings",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Text → vectors and rerank for ARKI: one Embedder shape over Ollama, OpenAI, Voyage, Google, Cohere, Mistral, Jina, Bedrock, OpenAI-compatible servers and in-process Transformers.js; failures as values; a fake embedder for tests.",
   "license": "MIT",
   "repository": {
@@ -126,11 +126,12 @@
     "package.json"
   ],
   "dependencies": {
-    "@arki/clock": "0.2.0",
-    "@arki/failure": "0.3.0",
-    "@arki/log": "0.4.0",
-    "@arki/resilience": "0.3.2",
-    "@arki/schema": "0.3.0",
+    "@arki/clock": "0.2.3",
+    "@arki/failure": "0.4.2",
+    "@arki/log": "0.4.1",
+    "@arki/resilience": "0.3.4",
+    "@arki/schema": "0.3.3",
+    "@opentelemetry/api": "^1.9.1",
     "zod": "4.6.5"
   },
   "peerDependencies": {
@@ -138,8 +139,8 @@
     "@ai-sdk/google": "^4.0.92",
     "@ai-sdk/mistral": "^4.0.61",
     "@ai-sdk/openai": "^4.0.89",
-    "@arki/dot": "^0.10.0",
-    "@arki/testing": "^0.3.0",
+    "@arki/dot": "^0.11.1",
+    "@arki/testing": "^0.4.1",
     "@huggingface/transformers": "^4.3.1",
     "ai": "^7.0.133"
   },

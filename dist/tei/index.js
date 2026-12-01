@@ -3,11 +3,12 @@
  * (`POST /rerank`, a sequence-classification model such as `BAAI/bge-reranker-v2-m3`). Plain
  * `fetch`, no peer. TEI serves one model per server, so the operator states its limits.
  */
-import { isFailure } from '@arki/failure';
 import { z } from 'zod';
+import { isFailure } from '@arki/failure';
 import { Cancelled, ConfigurationFailure, InputTooLong, InvalidOutput, ModelUnavailable, RateLimited, UnsupportedInput, } from '../failures.js';
+import { requestSignal, retryAfterMs } from '../http.js';
 import { functionSchema, parseOptions, withOptionsJson } from '../schemas.js';
-import { retryAfterMs, requestSignal } from '../http.js';
+import { traceRerank } from '../telemetry.js';
 import { CHARS_PER_TOKEN } from '../tokens.js';
 /** `TeiRerankerOptions`, checked by `createTeiReranker`; a type test locks it to the type. */
 export const teiRerankerOptionsSchema = withOptionsJson(z
@@ -146,7 +147,7 @@ export function createTeiReranker(input) {
         local: false,
         maxDocuments,
         maxInputTokens,
-        rerank,
+        rerank: traceRerank('tei', id, rerank),
     };
 }
 //# sourceMappingURL=index.js.map

@@ -1,13 +1,14 @@
 import { z } from 'zod';
 import { isFailure } from '@arki/failure';
 import { getLogger } from '@arki/log';
-import { QUANTIZATIONS } from './types.js';
 import { Cancelled, InputTooLong, InvalidOutput, UnsupportedInput } from './failures.js';
-import { calibrationId, quantize } from './quantize.js';
-import { spaceOf } from './space.js';
 import { IMAGE_MIME_TYPES, imageMimeType } from './image.js';
+import { calibrationId, quantize } from './quantize.js';
 import { objectSchema, parseOptions, withOptionsJson } from './schemas.js';
+import { spaceOf } from './space.js';
+import { observeEmbeddings } from './telemetry.js';
 import { countTokens } from './tokens.js';
+import { QUANTIZATIONS } from './types.js';
 /** `EmbedderOptions`, checked by `createEmbedder`; a type test locks it to the type. */
 export const embedderOptionsSchema = withOptionsJson(z
     .object({
@@ -120,7 +121,9 @@ export function buildEmbedder(model, dimensions, quantization, log, calibration)
                 return UnsupportedInput({ index, part: 'image' });
             }
             // Prefixes are written for text; an image goes in as it is.
-            parts.push(input.text === undefined ? { image: input.image, mimeType } : { text: prefix + input.text, image: input.image, mimeType });
+            parts.push(input.text === undefined
+                ? { image: input.image, mimeType }
+                : { text: prefix + input.text, image: input.image, mimeType });
             if (input.text !== undefined)
                 texts.push(prefix + input.text);
         }
@@ -144,7 +147,9 @@ export function buildEmbedder(model, dimensions, quantization, log, calibration)
         };
         // Set only when an image is present; a model without it was refused above.
         const embedInputs = parts.some(part => part.image !== undefined) ? model.embedInputs : undefined;
-        const native = embedInputs === undefined ? await model.embedTexts({ ...request, texts }) : await embedInputs({ ...request, inputs: parts });
+        const native = embedInputs === undefined
+            ? await model.embedTexts({ ...request, texts })
+            : await embedInputs({ ...request, inputs: parts });
         if (isFailure(native)) {
             log.debug('{provider}:{model} refused {count} inputs: {code}', {
                 provider: model.provider,
@@ -177,7 +182,13 @@ export function buildEmbedder(model, dimensions, quantization, log, calibration)
             return spaceAt(dimensions, quantization);
         },
         spaceFor: options => spaceAt(options.dimensions ?? dimensions, options.quantization ?? quantization),
-        embed,
+        // One `embeddings.embed` span per call: one provider request, or a refusal before any.
+        embed: (inputs, options) => observeEmbeddings('embed', {
+            'embeddings.provider': model.provider,
+            'embeddings.model': model.id,
+            'embeddings.inputs': inputs.length,
+            'embeddings.dimensions': options.dimensions ?? dimensions,
+        }, () => embed(inputs, options)),
     };
 }
 /** Values per vector: one per dimension, or one bit per dimension for packed binary. */

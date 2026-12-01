@@ -1,6 +1,6 @@
 {
   "package": "@arki/embeddings",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "entries": [
     {
       "subpath": ".",
@@ -483,7 +483,7 @@
       "name": "withTelemetry",
       "kind": "function",
       "signature": "export declare function withTelemetry(embedder: Embedder, options?: TelemetryOptions): Embedder;",
-      "jsdocSummary": "The same embedder with one `arki.embed` event per `embed` call, at `info`. `@arki/log` has no span type, so the event is the span: it carries the duration and, through `@arki/log/otel`, the active trace. Fields: `provider`, `model`, `dimensions`, `inputs` (the count), `tokenBasis`, `tokens`, `requests`, `cacheHits`, `durationMs` and `outcome` (`'ok'` or the failure's code). Input texts are left out unless `recordInputs: true`."
+      "jsdocSummary": "The same embedder with one `arki.embed` log event per `embed` call, at `info`, on top of the default `embeddings.embed` span. Opt in when you want the call in your logs too: the event carries the duration and, through `@arki/log/otel`, the active trace. Fields: `provider`, `model`, `dimensions`, `inputs` (the count), `tokenBasis`, `tokens`, `requests`, `cacheHits`, `durationMs` and `outcome` (`'ok'` or the failure's code). Input texts are left out unless `recordInputs: true`."
     },
     {
       "subpath": "./bedrock",
@@ -657,7 +657,7 @@
       "subpath": "./kv",
       "name": "kvCacheStore",
       "kind": "function",
-      "signature": "export declare function kvCacheStore(kv: { get(key: string, schema: typeof storedValueSchema): Promise<string | undefined | Failure>; set(key: string, value: string, expirationSeconds?: number): Promise<unknown>; }, options?: { readonly prefix?: string; }): CacheStore;",
+      "signature": "export declare function kvCacheStore(kv: { get(key: string, schema: StandardSchemaV1<unknown, string>): Promise<string | undefined | Failure>; set(key: string, value: string, expirationSeconds?: number): Promise<unknown>; }, options?: { readonly prefix?: string; }): CacheStore;",
       "jsdocSummary": "A `CacheStore` over `kv`. Keys get `prefix` (default `'arki:embeddings:'`); a `ttlMs` becomes whole seconds, rounded up. A stored value that is not base64 (another writer, a stray key) reads as a miss, so `withCache` embeds again instead of decoding junk. A KV failure (Redis down, a cancelled command) is a cache, so it is logged and read as a miss, or the write is skipped."
     },
     {

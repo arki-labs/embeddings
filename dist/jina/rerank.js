@@ -1,9 +1,10 @@
 /** A Jina AI reranker over plain `fetch` (`POST /v1/rerank`). No SDK and no peer. */
-import { isFailure } from '@arki/failure';
 import { z } from 'zod';
+import { isFailure } from '@arki/failure';
 import { Cancelled, ConfigurationFailure, InputTooLong, InvalidOutput, ModelUnavailable, RateLimited, UnsupportedInput, } from '../failures.js';
+import { requestSignal, retryAfterMs } from '../http.js';
 import { functionSchema, parseOptions, withOptionsJson } from '../schemas.js';
-import { retryAfterMs, requestSignal } from '../http.js';
+import { traceRerank } from '../telemetry.js';
 import { CHARS_PER_TOKEN } from '../tokens.js';
 /** `JinaRerankerOptions`, checked by `createJinaReranker`; a type test locks it to the type. */
 export const jinaRerankerOptionsSchema = withOptionsJson(z
@@ -117,6 +118,13 @@ export function createJinaReranker(input) {
         const tokens = total === undefined ? { basis: 'unknown' } : { basis: 'reported', count: total };
         return { hits, usage: { tokens, requests: 1, cacheHits: 0 } };
     };
-    return { provider: 'jina', id, local: false, maxDocuments: MAX_DOCUMENTS, maxInputTokens, rerank };
+    return {
+        provider: 'jina',
+        id,
+        local: false,
+        maxDocuments: MAX_DOCUMENTS,
+        maxInputTokens,
+        rerank: traceRerank('jina', id, rerank),
+    };
 }
 //# sourceMappingURL=rerank.js.map

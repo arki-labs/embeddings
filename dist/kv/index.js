@@ -31,7 +31,8 @@ function fromBase64(text) {
  * const embedder = withCache(base, kvCacheStore(kv, { prefix: 'reader:emb:' }), { ttlMs: 7 * 86_400_000 });
  */
 export function kvCacheStore(
-// The two `KV` methods used. `get` checks the value against `storedValueSchema`; a failure is a miss.
+// The two `KV` methods used. `get` checks the value against a Standard Schema (here `storedValueSchema`);
+// a failure is a miss. Typed as a Standard Schema, not the Zod one, so the public `.d.ts` names no Zod type.
 kv, options = {}) {
     const prefix = options.prefix ?? 'arki:embeddings:';
     return {

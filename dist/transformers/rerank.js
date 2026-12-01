@@ -4,6 +4,7 @@ import { getLogger } from '@arki/log';
 import { assert } from '@arki/schema';
 import { Cancelled, InputTooLong, InvalidOutput, ModelUnavailable, UnsupportedInput } from '../failures.js';
 import { withOptionsJson } from '../schemas.js';
+import { traceRerank } from '../telemetry.js';
 import { deviceSchema, dtypeSchema, progressCallbackSchema } from './fields.js';
 /** `TransformersRerankerOptions`, checked by `createTransformersReranker`; a type test locks it to the type. */
 // Annotated: declaration emit cannot name the peer's `ProgressCallback` inside an inferred type. The
@@ -233,7 +234,7 @@ export async function createTransformersReranker(options = {}) {
         maxDocuments: MAX_DOCUMENTS,
         maxInputTokens: room,
         countTokens,
-        rerank,
+        rerank: traceRerank('transformers', id, rerank),
         dispose: async () => {
             if (disposed)
                 return;
